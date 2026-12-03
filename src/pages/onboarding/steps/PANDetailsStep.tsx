@@ -69,7 +69,12 @@ export function PANDetailsStep() {
       } else {
         setVerificationStatus('error');
         updatePANDetails({ full_name: '', dob: '' });
-        setVerificationMessage(result.message || 'PAN verification failed');
+        setVerificationMessage(
+          result.message ||
+          (result.success
+            ? 'PAN is valid, but no name could be retrieved for it. Please contact purchasemanager@gericare.in.'
+            : 'PAN verification failed. Please check the number and try again.')
+        );
         setPANVerificationStatus('error');
       }
     } catch (error) {
