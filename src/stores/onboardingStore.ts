@@ -701,6 +701,8 @@ export const useOnboardingStore = create<OnboardingStore>((set, get) => ({
           pan_number: cachedData?.panDetails?.pan_number || supplierData.pan || '',
           full_name: cachedData?.panDetails?.full_name || '',
           dob: cachedData?.panDetails?.dob || '',
+          less_info: cachedData?.panDetails?.less_info || false,
+          pan_verified: cachedData?.panDetails?.pan_verified || false,
           pan_document: cachedData?.panDetails?.pan_document || null,
         },
         gstInfo: {
@@ -782,6 +784,7 @@ export const useOnboardingStore = create<OnboardingStore>((set, get) => ({
       set({
         supplierData,
         formData: mergedFormData,
+        panVerificationStatus: mergedFormData.panDetails.pan_verified ? 'success' : null,
         isLoading: false,
       });
 

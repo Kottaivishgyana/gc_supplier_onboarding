@@ -17,7 +17,9 @@ export interface BasicInfoData {
 export interface PANDetailsData {
   pan_number: string;
   full_name: string;
-  dob: string; // YYYY-MM-DD
+  dob: string; // YYYY-MM-DD, may be empty
+  less_info?: boolean; // SurePass returned no name/DOB
+  pan_verified?: boolean; // persisted so verification survives refresh
   pan_document?: File | null;
 }
 
@@ -255,6 +257,8 @@ export const INITIAL_FORM_DATA: OnboardingFormData = {
     pan_number: '',
     full_name: '',
     dob: '',
+    less_info: false,
+    pan_verified: false,
     pan_document: null,
   },
   gstInfo: {

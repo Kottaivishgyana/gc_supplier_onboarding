@@ -24,7 +24,7 @@ export function PANDetailsStep() {
     const next = value.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 10);
     if (next !== panDetails.pan_number) {
       // PAN edited: invalidate previous verification
-      updatePANDetails({ pan_number: next, full_name: '', dob: '' });
+      updatePANDetails({ pan_number: next, full_name: '', dob: '', less_info: false, pan_verified: false });
       setPANVerificationStatus(null);
       setVerificationStatus(null);
       setVerificationMessage('');
@@ -57,24 +57,26 @@ export function PANDetailsStep() {
         uhid: supplierId || '',
       });
 
-      if (result.success && result.data?.full_name) {
+      if (result.success && result.data) {
         updatePANDetails({
-          full_name: result.data.full_name,
+          full_name: result.data.full_name || '',
           dob: result.data.dob || '',
+          less_info: !!result.data.less_info,
+          pan_verified: true,
         });
 
         setVerificationStatus('success');
-        setVerificationMessage(result.message || 'PAN verified successfully');
+        setVerificationMessage(
+          result.message ||
+          (result.data.less_info && !result.data.full_name
+            ? 'PAN verified. Name/DOB not available from Income Tax source.'
+            : 'PAN verified successfully')
+        );
         setPANVerificationStatus('success');
       } else {
         setVerificationStatus('error');
-        updatePANDetails({ full_name: '', dob: '' });
-        setVerificationMessage(
-          result.message ||
-          (result.success
-            ? 'PAN is valid, but no name could be retrieved for it. Please contact purchasemanager@gericare.in.'
-            : 'PAN verification failed. Please check the number and try again.')
-        );
+        updatePANDetails({ full_name: '', dob: '', less_info: false, pan_verified: false });
+        setVerificationMessage(result.message || 'PAN verification failed');
         setPANVerificationStatus('error');
       }
     } catch (error) {
@@ -276,6 +278,7 @@ export function validatePANDetails(data: {
   pan_number: string;
   full_name: string;
   dob: string;
+  pan_verified?: boolean;
   pan_document?: File | null;
 }, existingPanUrl?: string, panVerificationStatus?: 'success' | 'error' | 'pending' | null): boolean {
   const panRegex = /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/;
@@ -292,18 +295,13 @@ export function validatePANDetails(data: {
     message.error({ content: 'Please enter a valid PAN number (e.g., ABCDE1234F)', key: 'validation-error' });
     return false;
   }
-  if (panVerificationStatus !== 'success') {
+  if (panVerificationStatus !== 'success' && !data.pan_verified) {
     message.error({ content: 'Please verify your PAN', key: 'validation-error' });
     return false;
   }
-  // 4th letter P = individual (DOB required); company PANs have no DOB
-  const isIndividualPan = data.pan_number[3] === 'P';
-  if (isIndividualPan && !data.dob) {
-    message.error({ content: 'Date of birth missing from PAN verification. Please verify again.', key: 'validation-error' });
-    return false;
-  }
+  // DOB optional (SurePass may return none); validate format only if present
   if (data.dob && !dobRegex.test(data.dob)) {
-    message.error({ content: 'Please enter date of birth in YYYY-MM-DD format (e.g., 2003-03-13)', key: 'validation-error' });
+    message.error({ content: 'Invalid date of birth format', key: 'validation-error' });
     return false;
   }
   // Accept either new file upload OR existing attachment from ERPNext

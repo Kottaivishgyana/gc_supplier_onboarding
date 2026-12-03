@@ -67,6 +67,7 @@ interface PANVerifyResponse {
     dob?: string;
     status?: string;
     category?: string;
+    less_info?: boolean;
   };
 }
 
