@@ -5,6 +5,16 @@
 
 const ENCRYPTION_KEY_NAME = 'vendor-onboarding-ek';
 
+function bytesToBase64(bytes: Uint8Array): string {
+  // Chunked to avoid "Maximum call stack size exceeded" on large inputs
+  const CHUNK = 0x8000;
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += CHUNK) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + CHUNK));
+  }
+  return btoa(binary);
+}
+
 async function getOrCreateKey(): Promise<CryptoKey> {
   // Try to retrieve existing key from sessionStorage (lives only for tab session)
   const storedKey = sessionStorage.getItem(ENCRYPTION_KEY_NAME);
@@ -22,7 +32,7 @@ async function getOrCreateKey(): Promise<CryptoKey> {
 
   // Export and store in sessionStorage
   const exported = await crypto.subtle.exportKey('raw', key);
-  const b64 = btoa(String.fromCharCode(...new Uint8Array(exported)));
+  const b64 = bytesToBase64(new Uint8Array(exported));
   sessionStorage.setItem(ENCRYPTION_KEY_NAME, b64);
 
   return key;
@@ -44,7 +54,7 @@ export async function encryptData(data: string): Promise<string> {
   combined.set(iv);
   combined.set(new Uint8Array(ciphertext), iv.length);
 
-  return btoa(String.fromCharCode(...combined));
+  return bytesToBase64(combined);
 }
 
 export async function decryptData(encryptedB64: string): Promise<string> {

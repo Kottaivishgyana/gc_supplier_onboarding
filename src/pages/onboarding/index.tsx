@@ -59,7 +59,7 @@ export function OnboardingPage() {
       case 2:
         return validateContactInformation(formData.contactInformation);
       case 3:
-        return validatePANDetails(formData.panDetails, supplierData?.custom_pan_img);
+        return validatePANDetails(formData.panDetails, supplierData?.custom_pan_img, useOnboardingStore.getState().panVerificationStatus);
       case 4:
         return validateGSTInfo(formData.gstInfo, supplierData?.custom_gst_img);
       case 5:

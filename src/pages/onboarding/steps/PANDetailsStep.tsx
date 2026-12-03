@@ -21,7 +21,14 @@ export function PANDetailsStep() {
   const panLabel = isCompany ? 'PAN Number (Company)' : 'PAN Number (Individual)';
 
   const handlePANChange = (value: string) => {
-    updatePANDetails({ pan_number: value.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 10) });
+    const next = value.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 10);
+    if (next !== panDetails.pan_number) {
+      // PAN edited: invalidate previous verification
+      updatePANDetails({ pan_number: next, full_name: '', dob: '' });
+      setPANVerificationStatus(null);
+      setVerificationStatus(null);
+      setVerificationMessage('');
+    }
   };
 
   const handleVerify = async () => {
@@ -50,28 +57,18 @@ export function PANDetailsStep() {
         uhid: supplierId || '',
       });
 
-      if (result.success && result.data) {
-        // Auto-fill name and DOB from server response
-        const updates: { full_name?: string; dob?: string } = {};
-
-        if (result.data.full_name) {
-          updates.full_name = result.data.full_name;
-        }
-
-        if (result.data.dob) {
-          updates.dob = result.data.dob;
-        }
-
-        // Update form data with extracted values
-        if (Object.keys(updates).length > 0) {
-          updatePANDetails(updates);
-        }
+      if (result.success && result.data?.full_name) {
+        updatePANDetails({
+          full_name: result.data.full_name,
+          dob: result.data.dob || '',
+        });
 
         setVerificationStatus('success');
         setVerificationMessage(result.message || 'PAN verified successfully');
         setPANVerificationStatus('success');
       } else {
         setVerificationStatus('error');
+        updatePANDetails({ full_name: '', dob: '' });
         setVerificationMessage(result.message || 'PAN verification failed');
         setPANVerificationStatus('error');
       }
@@ -275,7 +272,7 @@ export function validatePANDetails(data: {
   full_name: string;
   dob: string;
   pan_document?: File | null;
-}, existingPanUrl?: string): boolean {
+}, existingPanUrl?: string, panVerificationStatus?: 'success' | 'error' | 'pending' | null): boolean {
   const panRegex = /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/;
   const dobRegex = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -290,15 +287,17 @@ export function validatePANDetails(data: {
     message.error({ content: 'Please enter a valid PAN number (e.g., ABCDE1234F)', key: 'validation-error' });
     return false;
   }
-  if (!data.full_name.trim()) {
+  if (panVerificationStatus !== 'success') {
     message.error({ content: 'Please verify your PAN', key: 'validation-error' });
     return false;
   }
-  if (!data.dob) {
-    message.error({ content: 'Please select date of birth', key: 'validation-error' });
+  // 4th letter P = individual (DOB required); company PANs have no DOB
+  const isIndividualPan = data.pan_number[3] === 'P';
+  if (isIndividualPan && !data.dob) {
+    message.error({ content: 'Date of birth missing from PAN verification. Please verify again.', key: 'validation-error' });
     return false;
   }
-  if (!dobRegex.test(data.dob)) {
+  if (data.dob && !dobRegex.test(data.dob)) {
     message.error({ content: 'Please enter date of birth in YYYY-MM-DD format (e.g., 2003-03-13)', key: 'validation-error' });
     return false;
   }
